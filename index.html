@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Redis Workbench — Native Redis &amp; Valkey Studio for JetBrains IDEs</title>
+  <meta name="description" content="Explore keys, live PTTL countdowns, Cluster Topology, real-time monitoring, Universal Console, ACL, and Streams directly inside IntelliJ IDEA, PhpStorm, PyCharm, GoLand, and all JetBrains IDEs." />
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --bg-elevated: #111622;
+      --bg-card: rgba(20, 26, 38, 0.76);
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --text: #eef2f8;
+      --text-muted: #98a4b8;
+      --red: #dc382d;
+      --red-glow: rgba(220, 56, 45, 0.35);
+      --blue: #3574f0;
+      --blue-glow: rgba(53, 116, 240, 0.28);
+      --green: #3fb950;
+      --amber: #f59e0b;
+      --radius: 16px;
+      --max-w: 1200px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      background:
+        radial-gradient(900px 500px at 15% -10%, rgba(220, 56, 45, 0.16), transparent 60%),
+        radial-gradient(900px 520px at 88% 4%, rgba(53, 116, 240, 0.16), transparent 60%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    img { max-width: 100%; display: block; }
+
+    .container {
+      width: 100%;
+      max-width: var(--max-w);
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Sticky Navbar */
+    .nav {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      background: rgba(11, 14, 20, 0.78);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 68px;
+      gap: 20px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 700;
+      font-size: 1.05rem;
+      letter-spacing: -0.01em;
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+      color: var(--text-muted);
+      font-size: 0.92rem;
+      font-weight: 500;
+    }
+    .nav-links a:hover { color: var(--text); }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 20px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.94rem;
+      transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease, border-color 0.18s ease;
+      cursor: pointer;
+      border: 1px solid transparent;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn-primary {
+      background: linear-gradient(135deg, #e24338, #c82b20);
+      color: #fff;
+      box-shadow: 0 10px 30px -8px var(--red-glow);
+    }
+    .btn-primary:hover {
+      box-shadow: 0 14px 36px -6px rgba(220, 56, 45, 0.55);
+    }
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.05);
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.09);
+      border-color: rgba(255, 255, 255, 0.28);
+    }
+    .btn-sm { padding: 8px 15px; font-size: 0.88rem; }
+
+    /* Hero */
+    .hero {
+      padding: 72px 0 56px;
+      text-align: center;
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(53, 116, 240, 0.12);
+      border: 1px solid rgba(53, 116, 240, 0.35);
+      color: #8cb4ff;
+      font-size: 0.82rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      margin-bottom: 22px;
+    }
+    .eyebrow .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 10px var(--green);
+    }
+    h1 {
+      font-size: clamp(2.25rem, 5vw, 3.8rem);
+      font-weight: 800;
+      line-height: 1.08;
+      letter-spacing: -0.03em;
+      max-width: 900px;
+      margin: 0 auto 20px;
+    }
+    .gradient-text {
+      background: linear-gradient(120deg, #ffffff 20%, #ff7a70 60%, #7cb0ff 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .hero-sub {
+      max-width: 680px;
+      margin: 0 auto 32px;
+      color: var(--text-muted);
+      font-size: 1.12rem;
+    }
+    .hero-actions {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-bottom: 48px;
+    }
+    .hero-badges {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 18px;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      margin-bottom: 42px;
+    }
+    .hero-badges span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .browser-frame {
+      position: relative;
+      border-radius: 18px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.08), rgba(255,255,255,0.02));
+      padding: 1px;
+      box-shadow: 0 35px 90px -20px rgba(0, 0, 0, 0.85), 0 0 80px -25px var(--blue-glow);
+    }
+    .browser-frame-inner {
+      background: #0d1119;
+      border-radius: 17px;
+      overflow: hidden;
+    }
+    .browser-topbar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 11px 16px;
+      background: #141923;
+      border-bottom: 1px solid var(--border);
+    }
+    .win-dot { width: 10px; height: 10px; border-radius: 50%; }
+    .win-dot.r { background: #ff5f56; }
+    .win-dot.y { background: #ffbd2e; }
+    .win-dot.g { background: #27c93f; }
+    .win-title {
+      margin-left: 10px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .zoomable {
+      cursor: zoom-in;
+      transition: transform 0.25s ease;
+    }
+
+    /* Section Headings */
+    section { padding: 80px 0; }
+    .section-head {
+      text-align: center;
+      max-width: 720px;
+      margin: 0 auto 48px;
+    }
+    .section-kicker {
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #ff7a70;
+      margin-bottom: 10px;
+    }
+    .section-head h2 {
+      font-size: clamp(1.75rem, 3.4vw, 2.5rem);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      margin-bottom: 14px;
+    }
+    .section-head p { color: var(--text-muted); font-size: 1.02rem; }
+
+    /* Features Bento */
+    .bento {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+    }
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      backdrop-filter: blur(10px);
+      transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+    .card:hover {
+      border-color: var(--border-strong);
+      transform: translateY(-2px);
+    }
+    .card-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      margin-bottom: 16px;
+      font-size: 1.15rem;
+      background: rgba(53, 116, 240, 0.14);
+      border: 1px solid rgba(53, 116, 240, 0.28);
+      color: #8cb4ff;
+    }
+    .card-icon.red { background: rgba(220, 56, 45, 0.14); border-color: rgba(220, 56, 45, 0.3); color: #ff8077; }
+    .card-icon.green { background: rgba(63, 185, 80, 0.14); border-color: rgba(63, 185, 80, 0.3); color: #6ee787; }
+    .card-icon.amber { background: rgba(245, 158, 11, 0.14); border-color: rgba(245, 158, 11, 0.3); color: #fbbf24; }
+    .card h3 {
+      font-size: 1.08rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .card p { color: var(--text-muted); font-size: 0.92rem; }
+
+    /* Screenshots Showcase */
+    .showcase-list {
+      display: flex;
+      flex-direction: column;
+      gap: 44px;
+    }
+    .showcase-item {
+      display: grid;
+      grid-template-columns: 1fr 1.55fr;
+      gap: 28px;
+      align-items: center;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px;
+    }
+    .showcase-item.reverse { grid-template-columns: 1.55fr 1fr; }
+    .showcase-item.reverse .showcase-text { order: 2; }
+    .showcase-item.reverse .showcase-media { order: 1; }
+    .showcase-tag {
+      display: inline-block;
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #8cb4ff;
+      background: rgba(53, 116, 240, 0.14);
+      padding: 4px 10px;
+      border-radius: 6px;
+      margin-bottom: 12px;
+    }
+    .showcase-text h3 {
+      font-size: 1.45rem;
+      font-weight: 750;
+      letter-spacing: -0.02em;
+      margin-bottom: 12px;
+    }
+    .showcase-text p {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      margin-bottom: 14px;
+    }
+    .showcase-bullets {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 0.9rem;
+      color: #cbd5e1;
+    }
+    .showcase-bullets li::before {
+      content: "✓";
+      color: var(--green);
+      font-weight: 700;
+      margin-right: 8px;
+    }
+    .showcase-media {
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 20px 50px -15px rgba(0, 0, 0, 0.75);
+      background: #0d1119;
+    }
+    .showcase-media img:hover { transform: scale(1.015); }
+
+    /* JetBrains IDEs Grid */
+    .ide-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .ide-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+    .ide-card:hover {
+      border-color: rgba(140, 180, 255, 0.38);
+      transform: translateY(-2px);
+    }
+    .ide-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 0.85rem;
+      color: #fff;
+      letter-spacing: -0.03em;
+    }
+    .ide-card h3 { font-size: 1rem; font-weight: 700; }
+    .ide-card p { font-size: 0.84rem; color: var(--text-muted); line-height: 1.45; }
+
+    /* FAQ */
+    .faq-list {
+      max-width: 820px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .faq-item {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+    .faq-q {
+      width: 100%;
+      background: none;
+      border: none;
+      color: var(--text);
+      padding: 18px 22px;
+      text-align: left;
+      font-size: 1rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      cursor: pointer;
+    }
+    .faq-q span.plus {
+      font-size: 1.25rem;
+      color: var(--text-muted);
+      transition: transform 0.2s ease;
+    }
+    .faq-item.open .faq-q span.plus { transform: rotate(45deg); color: #ff7a70; }
+    .faq-a {
+      display: none;
+      padding: 0 22px 18px;
+      color: var(--text-muted);
+      font-size: 0.94rem;
+    }
+    .faq-item.open .faq-a { display: block; }
+
+    /* CTA Banner */
+    .cta-banner {
+      position: relative;
+      border-radius: 24px;
+      padding: 56px 32px;
+      text-align: center;
+      background:
+        radial-gradient(600px 260px at 50% 0%, rgba(220, 56, 45, 0.25), transparent 70%),
+        linear-gradient(135deg, rgba(24, 31, 46, 0.95), rgba(14, 18, 28, 0.98));
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 28px 70px -20px rgba(0, 0, 0, 0.75);
+    }
+    .cta-banner h2 {
+      font-size: clamp(1.8rem, 3.5vw, 2.6rem);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      margin-bottom: 12px;
+    }
+    .cta-banner p {
+      color: var(--text-muted);
+      max-width: 580px;
+      margin: 0 auto 28px;
+      font-size: 1.02rem;
+    }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 32px 0 44px;
+      color: var(--text-muted);
+      font-size: 0.88rem;
+    }
+    .footer-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    .footer-links { display: flex; gap: 20px; }
+    .footer-links a:hover { color: var(--text); }
+
+    /* Lightbox */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(5, 7, 12, 0.9);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      cursor: zoom-out;
+    }
+    .lightbox.active { display: flex; }
+    .lightbox img {
+      max-width: 94vw;
+      max-height: 90vh;
+      border-radius: 12px;
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 25px 80px rgba(0, 0, 0, 0.9);
+    }
+
+    @media (max-width: 1024px) {
+      .bento { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .ide-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .showcase-item, .showcase-item.reverse { grid-template-columns: 1fr; }
+      .showcase-item.reverse .showcase-text,
+      .showcase-item.reverse .showcase-media { order: initial; }
+    }
+    @media (max-width: 680px) {
+      .nav-links { display: none; }
+      .bento, .ide-grid { grid-template-columns: 1fr; }
+      section { padding: 56px 0; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Navigation -->
+  <header class="nav">
+    <div class="container nav-inner">
+      <a href="#" class="brand">
+        <svg width="28" height="28" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <rect width="32" height="32" rx="8" fill="#181F2E" stroke="rgba(255,255,255,0.14)"/>
+          <ellipse cx="16" cy="10" rx="8.5" ry="3.2" fill="#DC382D"/>
+          <path d="M7.5 15.5C7.5 17.27 11.3 18.7 16 18.7C20.7 18.7 24.5 17.27 24.5 15.5" stroke="#FF7A70" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M7.5 21C7.5 22.77 11.3 24.2 16 24.2C20.7 24.2 24.5 22.77 24.5 21" stroke="#3574F0" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
+        <span>Redis Workbench</span>
+      </a>
+      <nav class="nav-links">
+        <a href="#features">Features</a>
+        <a href="#screenshots">Screenshots</a>
+        <a href="#ides">JetBrains IDEs</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+      <!-- REPLACE URL BELOW WITH YOUR JETBRAINS MARKETPLACE PLUGIN URL -->
+      <a href="https://plugins.jetbrains.com/" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm" data-cta="marketplace">Try it free!</a>
+    </div>
+  </header>
+
+  <!-- Hero -->
+  <section class="hero">
+    <div class="container">
+      <div class="eyebrow"><span class="dot"></span> Native JetBrains IDE Plugin · 30-Day Free Trial</div>
+      <h1>The complete <span class="gradient-text">Redis &amp; Valkey</span> studio inside your JetBrains IDE</h1>
+      <p class="hero-sub">
+        Browse millions of keys with non-blocking SCAN, watch live PTTL countdowns, inspect Cluster topology, monitor live server metrics, and run any command — without ever leaving your editor.
+      </p>
+      <div class="hero-actions">
+        <!-- REPLACE URL BELOW WITH YOUR JETBRAINS MARKETPLACE PLUGIN URL -->
+        <a href="https://plugins.jetbrains.com/" target="_blank" rel="noopener noreferrer" class="btn btn-primary" data-cta="marketplace">Try it free! — 30-Day Trial</a>
+        <a href="#screenshots" class="btn btn-secondary">Explore Screenshots</a>
+      </div>
+      <div class="hero-badges">
+        <span>✓ Redis &amp; Valkey 6.x / 7.x / 8.x</span>
+        <span>✓ Standalone, Cluster &amp; Sentinel</span>
+        <span>✓ TLS &amp; SSH Tunneling</span>
+        <span>✓ Zero External Telemetry</span>
+      </div>
+
+      <div class="browser-frame">
+        <div class="browser-frame-inner">
+          <div class="browser-topbar">
+            <span class="win-dot r"></span>
+            <span class="win-dot y"></span>
+            <span class="win-dot g"></span>
+            <span class="win-title">Redis Workbench — Key Explorer &amp; Live PTTL Inspector</span>
+          </div>
+          <img src="screenshots/redis-workbench-key-explorer.png" alt="Redis Workbench Key Explorer Dashboard" class="zoomable" />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Features Bento -->
+  <section id="features">
+    <div class="container">
+      <div class="section-head">
+        <div class="section-kicker">Everything Built In</div>
+        <h2>Engineered for speed, clarity, and production safety</h2>
+        <p>Built natively in Kotlin for JetBrains New UI — fast startup, low memory footprint, and zero Electron overhead.</p>
+      </div>
+      <div class="bento">
+        <div class="card">
+          <div class="card-icon red">⌕</div>
+          <h3>Streaming Key Explorer</h3>
+          <p>Non-blocking cursor SCAN, virtual namespace tree, type &amp; TTL filters, favorite keys (★), and dedicated editors for String, JSON, Hash, List, Set, ZSet, Stream, Geo &amp; more.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon green">⏱</div>
+          <h3>Live Local PTTL Countdowns</h3>
+          <p>Watch key expiration tick down in real time with automatic TTL preservation on edits so updating a cached value never accidentally wipes its expiration.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">◈</div>
+          <h3>Cluster &amp; Sentinel Ready</h3>
+          <p>Interactive Master/Replica topology graph, 16,384 hash-slot explorer, automatic MOVED/ASK routing, guided resharding, and Sentinel failover visibility.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon amber">⚡</div>
+          <h3>Real-Time Monitoring</h3>
+          <p>Live charts for Ops/sec, Used Memory, Network Input, and Keyspace Hit Rate alongside Slowlog, Latency diagnostics, Client List, and local recommendations.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">›_</div>
+          <h3>Universal Command Console</h3>
+          <p>Execute any Redis or module command with server-discovered autocomplete, RESP2/RESP3 structured views, command history, and multi-tab console sessions.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon red">🛡</div>
+          <h3>Production Safeguards &amp; Security</h3>
+          <p>Read-Only mode, production confirmation gates, ACL user explorer, TLS/SSH tunneling via IntelliJ PasswordSafe, Memory Analyzer, Pub/Sub, Lua, and Environment Compare.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Screenshots Showcase -->
+  <section id="screenshots">
+    <div class="container">
+      <div class="section-head">
+        <div class="section-kicker">See It In Action</div>
+        <h2>Designed to feel right at home in JetBrains New UI</h2>
+        <p>Click any screenshot to inspect it full-screen.</p>
+      </div>
+
+      <div class="showcase-list">
+        <div class="showcase-item">
+          <div class="showcase-text">
+            <span class="showcase-tag">Key Explorer &amp; Value Editor</span>
+            <h3>Inspect, edit, and track TTLs with zero friction</h3>
+            <p>Browse keys in flat table or virtual namespace tree mode, filter by type, TTL status, or favorites, and edit values while keeping an inline command console docked right below.</p>
+            <ul class="showcase-bullets">
+              <li>Live countdown progress bar with one-click PTTL refresh</li>
+              <li>Auto-detected JSON pretty-print, tree view, and pop-out inspector</li>
+              <li>Bulk delete, bulk TTL update, NDJSON/CSV export &amp; migration</li>
+            </ul>
+          </div>
+          <div class="showcase-media">
+            <img src="screenshots/redis-workbench-key-explorer.png" alt="Key Explorer and Value Editor" class="zoomable" />
+          </div>
+        </div>
+
+        <div class="showcase-item reverse">
+          <div class="showcase-text">
+            <span class="showcase-tag">Cluster Topology</span>
+            <h3>Full visibility across Masters, Replicas, and 16,384 slots</h3>
+            <p>Visualize shard relationships at a glance, inspect per-node health and slot ranges, run slot lookups, meet new nodes, or rebalance shards directly from the dashboard.</p>
+            <ul class="showcase-bullets">
+              <li>Interactive Master → Replica topology map with instant node inspection</li>
+              <li>Cluster-wide KPIs: Ops/sec, Memory, Clients, and Hit Rate</li>
+              <li>Built-in deterministic local diagnostics &amp; recommendations</li>
+            </ul>
+          </div>
+          <div class="showcase-media">
+            <img src="screenshots/redis-workbench-cluster.png" alt="Cluster Topology Dashboard" class="zoomable" />
+          </div>
+        </div>
+
+        <div class="showcase-item">
+          <div class="showcase-text">
+            <span class="showcase-tag">Live Monitoring &amp; Diagnostics</span>
+            <h3>Real-time telemetry without external agents</h3>
+            <p>Track throughput, memory growth, network bandwidth, and cache hit ratio in real time, drill into Slowlog &amp; Latency, or export session metrics to CSV.</p>
+            <ul class="showcase-bullets">
+              <li>Configurable polling interval with instant Pause / Poll Now controls</li>
+              <li>Integrated Slowlog, Latency, Connected Clients, and Recommendations tabs</li>
+              <li>Runs 100% locally inside your IDE — no cloud collectors required</li>
+            </ul>
+          </div>
+          <div class="showcase-media">
+            <img src="screenshots/redis-workbench-cluster-monitor.png" alt="Live Monitoring and Charts" class="zoomable" />
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Developed for JetBrains IDEs -->
+  <section id="ides">
+    <div class="container">
+      <div class="section-head">
+        <div class="section-kicker">Developed for JETBRAINS IDEs.</div>
+        <h2>Use with your favorite IDE</h2>
+        <p>One plugin built on the IntelliJ Platform — compatible across the entire JetBrains IDE family (2024.1+ through the latest 2026.2+ builds).</p>
+      </div>
+
+      <div class="ide-grid">
+        <div class="ide-card">
+          <div class="ide-badge" style="background: linear-gradient(135deg, #FE315D, #087CFA);">IJ</div>
+          <div>
+            <h3>JetBrains IDE</h3>
+            <p>IDE for Java and Kotlin developers</p>
+          </div>
+        </div>
+        <div class="ide-card">
+          <div class="ide-badge" style="background: linear-gradient(135deg, #21D789, #FCF84A); color: #0b0e14;">PC</div>
+          <div>
+            <h3>PyCharm</h3>
+            <p>IDE for Python developers and data scientists</p>
+          </div>
+        </div>
+        <div class="ide-card">
+          <div class="ide-badge" style="background: linear-gradient(135deg, #B74AF7, #FF318C);">PS</div>
+          <div>
+            <h3>PhpStorm</h3>
+            <p>IDE for PHP developers</p>
+          </div>
+        </div>
+        <div class="ide-card">
+          <div class="ide-badge" style="background: linear-gradient(135deg, #087CFA, #00D2FF);">GO</div>
+          <div>
+            <h3>GoLand</h3>
+            <p>IDE for Go developers</p>
+          </div>
+        </div>
+        <div class="ide-card">
+          <div class="ide-badge" style="background: linear-gradient(135deg, #C90F5E, #FDB60D);">RD</div>
+          <div>
+            <h3>Rider</h3>
+            <p>IDE for .NET and game developers</p>
+          </div>
+        </div>
+        <div class="ide-card">
+          <div class="ide-badge" style="background: linear-gradient(135deg, #21D789, #087CFA);">CL</div>
+          <div>
+            <h3>CLion</h3>
+            <p>IDE for C and C++ developers</p>
+          </div>
+        </div>
+        <div class="ide-card">
+          <div class="ide-badge" style="background: linear-gradient(135deg, #21D789, #FF6B2B);">RR</div>
+          <div>
+            <h3>RustRover</h3>
+            <p>IDE for Rust developers</p>
+          </div>
+        </div>
+        <div class="ide-card">
+          <div class="ide-badge" style="background: linear-gradient(135deg, #00CDD7, #087CFA);">WS</div>
+          <div>
+            <h3>WebStorm</h3>
+            <p>IDE for JavaScript and TypeScript developers</p>
+          </div>
+        </div>
+        <div class="ide-card">
+          <div class="ide-badge" style="background: linear-gradient(135deg, #FE2857, #FF9419);">RM</div>
+          <div>
+            <h3>RubyMine</h3>
+            <p>IDE for Ruby and Rails developers</p>
+          </div>
+        </div>
+        <div class="ide-card">
+          <div class="ide-badge" style="background: linear-gradient(135deg, #00D2FF, #8A3FFC);">AQ</div>
+          <div>
+            <h3>Aqua</h3>
+            <p>IDE for test automation engineers</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section id="faq">
+    <div class="container">
+      <div class="section-head">
+        <div class="section-kicker">FAQ</div>
+        <h2>Frequently asked questions</h2>
+        <p>Everything you need to know about compatibility, licensing, security, and performance.</p>
+      </div>
+
+      <div class="faq-list">
+        <div class="faq-item open">
+          <button class="faq-q" type="button">
+            Which JetBrains IDEs and versions are supported?
+            <span class="plus">+</span>
+          </button>
+          <div class="faq-a">
+            Redis Workbench supports IntelliJ IDEA, PhpStorm, PyCharm, GoLand, WebStorm, Rider, CLion, RustRover, RubyMine, and Aqua starting from build 2024.1 (241) up to the latest 2026.2+ releases with no upper build lock.
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <button class="faq-q" type="button">
+            Does it support Valkey, Redis Cluster, and Redis Sentinel?
+            <span class="plus">+</span>
+          </button>
+          <div class="faq-a">
+            Yes. You can connect to Standalone Redis/Valkey, Redis Cluster (with automatic MOVED/ASK routing, slot inspection, and topology visualization), and Redis Sentinel (with master discovery and failover awareness).
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <button class="faq-q" type="button">
+            How does the 30-day free trial and licensing work?
+            <span class="plus">+</span>
+          </button>
+          <div class="faq-a">
+            Redis Workbench uses official JetBrains Marketplace Licensing. You get a full-featured 30-day free trial automatically upon installation, after which an active JetBrains Marketplace subscription is required.
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <button class="faq-q" type="button">
+            Is it safe to use on large databases and production environments?
+            <span class="plus">+</span>
+          </button>
+          <div class="faq-a">
+            Yes. Key browsing uses cursor-based SCAN (never blocking KEYS *) with bounded memory streaming. You can also mark connections as Production, enable Read-Only mode, and require strong confirmations before destructive commands.
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <button class="faq-q" type="button">
+            Where are my passwords, TLS certificates, and SSH keys stored?
+            <span class="plus">+</span>
+          </button>
+          <div class="faq-a">
+            All secrets are stored locally on your machine using IntelliJ PasswordSafe and your local IDE config directory. Redis Workbench contains zero telemetry and never sends data to external servers.
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA Banner -->
+  <section>
+    <div class="container">
+      <div class="cta-banner">
+        <h2>Ready to supercharge your Redis workflow?</h2>
+        <p>Install Redis Workbench directly from JetBrains Marketplace and start your 30-day free trial in seconds.</p>
+        <!-- REPLACE URL BELOW WITH YOUR JETBRAINS MARKETPLACE PLUGIN URL -->
+        <a href="https://plugins.jetbrains.com/" target="_blank" rel="noopener noreferrer" class="btn btn-primary" data-cta="marketplace">Try it free!</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer>
+    <div class="container footer-inner">
+      <div>Copyright © 2026 Denys Vasylenko. All rights reserved.</div>
+      <div class="footer-links">
+        <a href="license.txt">License &amp; Privacy</a>
+        <a href="mailto:connectflow.plugins@gmail.com">connectflow.plugins@gmail.com</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Lightbox Modal -->
+  <div class="lightbox" id="lightbox" aria-hidden="true">
+    <img id="lightbox-img" src="" alt="Screenshot preview" />
+  </div>
+
+  <script>
+    // FAQ Accordion
+    document.querySelectorAll('.faq-q').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const item = btn.closest('.faq-item');
+        item.classList.toggle('open');
+      });
+    });
+
+    // Screenshot Lightbox
+    const lightbox = document.getElementById('lightbox');
+    const lightboxImg = document.getElementById('lightbox-img');
+    document.querySelectorAll('.zoomable').forEach((img) => {
+      img.addEventListener('click', () => {
+        lightboxImg.src = img.src;
+        lightbox.classList.add('active');
+        lightbox.setAttribute('aria-hidden', 'false');
+      });
+    });
+    lightbox.addEventListener('click', () => {
+      lightbox.classList.remove('active');
+      lightbox.setAttribute('aria-hidden', 'true');
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        lightbox.classList.remove('active');
+        lightbox.setAttribute('aria-hidden', 'true');
+      }
+    });
+  </script>
+</body>
+</html>
